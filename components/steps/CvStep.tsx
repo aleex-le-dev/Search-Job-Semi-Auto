@@ -1,12 +1,14 @@
 'use client';
 
 import { useState, useCallback, useRef } from 'react';
+import { toast } from 'sonner';
 import { Upload, FileText, Sparkles, RefreshCw, Trash2, Plus, Check, Pencil, X, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { analyzeCv, generateVariants } from '@/lib/cv';
+import { CvReadError, extractCvText } from '@/lib/cv-extract';
 import type { CvProfile, JobVariant, VariantCategory } from '@/lib/types';
 
 const CATEGORY_LABELS: Record<VariantCategory, string> = {
@@ -43,17 +45,15 @@ export function CvStep({ cvs, variants, onCvsChange, onVariantsChange }: Props) 
     try {
       const newCvs: CvProfile[] = [];
       for (const file of Array.from(files)) {
-        const ext = file.name.split('.').pop()?.toLowerCase();
-        let text = '';
-        if (ext === 'txt' || ext === 'md' || file.type.startsWith('text/')) {
-          text = await file.text();
-        } else {
-          // For PDF/DOCX we extract a best-effort placeholder text; the app avoids
-          // heavy parsing libs to keep the bundle light. The user can paste text too.
-          text = await file.text().catch(() => '');
-          if (!text) text = file.name.replace(/\.[^.]+$/, '');
+        try {
+          const cv = analyzeCv(file.name, await extractCvText(file));
+          newCvs.push(cv);
+          if (cv.recentRoles.length === 0) {
+            toast.warning(file.name, { description: 'Aucun poste reconnu : ajoutez un intitulé avec « Ajouter ».' });
+          }
+        } catch (err) {
+          toast.error(file.name, { description: err instanceof CvReadError ? err.message : 'Analyse impossible.' });
         }
-        newCvs.push(analyzeCv(file.name, text));
       }
       const merged = [...cvs, ...newCvs];
       onCvsChange(merged);
@@ -80,6 +80,10 @@ export function CvStep({ cvs, variants, onCvsChange, onVariantsChange }: Props) 
   const regenerate = () => {
     if (cvs.length === 0) return;
     const all = cvs.flatMap((c) => generateVariants(c, regenInstruction || undefined));
+    if (all.length === 0) {
+      toast.warning('Aucun poste reconnu dans vos CV : vos intitulés actuels sont conservés.');
+      return;
+    }
     onVariantsChange(all);
     setRegenInstruction('');
   };

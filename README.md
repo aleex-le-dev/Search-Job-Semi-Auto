@@ -7,12 +7,12 @@ Prépare des recherches d'emploi ciblées à partir de ton CV, puis ouvre-les su
 ## Fonctionnalités
 
 - **Localisation** : ville, rayon, télétravail et types de contrat.
-- **CV** : proposition d'intitulés de poste à partir d'un CV en TXT ou Markdown. Les PDF et DOCX sont acceptés, mais leur texte n'est pas encore extrait correctement.
+- **CV** : lecture d'un CV en PDF, DOCX, TXT ou Markdown, puis proposition d'intitulés de poste. Les CV scannés en image ne sont pas lus.
 - **Anti-bruit** : intitulés normalisés et termes à exclure, comme « stage » ou « alternance ».
 - **Cockpit** : lancement des recherches, avec le suivi des plateformes déjà ouvertes.
 - **Profils** : plusieurs recherches enregistrées séparément.
 
-Les données restent dans le navigateur : l'application n'a pas de serveur qui les enregistre.
+Le CV est lu dans le navigateur et n'est envoyé à aucun serveur. Les recherches y sont aussi enregistrées.
 
 ## Installation
 

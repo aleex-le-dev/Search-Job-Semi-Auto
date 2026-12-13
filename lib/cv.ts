@@ -47,14 +47,19 @@ function detectSkills(text: string): string[] {
   return Array.from(found).slice(0, 18);
 }
 
+// Un poste est souvent seul sur sa ligne, sans « – Entreprise » derrière
+const JOB_TITLE_RE =
+  /^(?:technicien|développeur|developpeur|ingénieur|ingenieur|chef de projet|responsable|assistant|chargée? d|conseill|commercial|vendeu|comptable|administrat|consultant|gestionnaire|directeur|directrice|manager|designer|graphiste|webmaster|analyste|architecte|formateur|formatrice|infirmi|aide[- ]|agent |secrétaire|employée? |opérat|chauffeur|magasinier|préparat|cuisini|serveu|électricien|plombier|mécanicien|concepteur|conceptrice|product owner|data |lead |software )/i;
+
 function extractRecentRoles(text: string): string[] {
   const lines = text.split(/\n|•|\u2022|·|(?<=>)/);
   const roleRe = /^(?:\s*[-•]\s*)?([A-ZÀ-Ÿ][\wÀ-ÿ\s\/\-]{3,60})\s*(?:—|-|–|@|chez|:)/;
   const roles: string[] = [];
   for (const line of lines) {
-    const m = line.match(roleRe);
-    if (m && m[1].trim().length > 3) {
-      const role = m[1].trim();
+    const trimmed = line.trim();
+    const alone = JOB_TITLE_RE.test(trimmed) && trimmed.length < 60 && !/[.:,;–—@]|\s-\s/.test(trimmed) ? trimmed : null;
+    const role = alone ?? line.match(roleRe)?.[1].trim();
+    if (role && role.length > 3) {
       if (!roles.includes(role) && role.length < 60) roles.push(role);
     }
     if (roles.length >= 5) break;
@@ -107,9 +112,8 @@ export function analyzeCv(fileName: string, rawText: string): CvProfile {
 }
 
 export function generateVariants(profile: CvProfile, instruction?: string): JobVariant[] {
-  const baseRoles = profile.recentRoles.length > 0 ? profile.recentRoles : extractFallbackRoles(profile.summary);
-  const roles = baseRoles.length > 0 ? baseRoles : ['Développeur'];
-  const topRole = roles[0];
+  const topRole = profile.recentRoles[0];
+  if (!topRole) return [];
   const lowerTopRole = topRole.toLowerCase();
   const skillStr = profile.skills.slice(0, 3).join(' ');
   const seniority = profile.seniority;
@@ -171,10 +175,4 @@ function modernizeTitle(role: string): string {
     if (re.test(role)) return role.replace(re, repl);
   }
   return role;
-}
-
-function extractFallbackRoles(summary: string): string[] {
-  if (!summary) return [];
-  const tokens = summary.split(/[—,.;:]/).map((t) => t.trim()).filter(Boolean);
-  return tokens.slice(0, 2);
 }
